@@ -3,7 +3,10 @@
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const overlay = document.getElementById('ui-overlay');
+
+// Higher resolution for less extreme pixelation (closer to Retro Bowl feel)
+canvas.width = 640;
+canvas.height = 360;
 
 // Game states
 const STATES = {
@@ -25,7 +28,7 @@ let selectedPlayer = null;
 let celebrationType = null;
 let celebrationTimer = 0;
 
-// Sample roster data
+// Sample roster
 const roster = [
     { name: "JAXON REED", pos: "QB", ovr: 92, spd: 78, str: 65, thr: 94, awr: 91, age: 26, teamColor: "#1a5fb4" },
     { name: "MARCUS COLE", pos: "RB", ovr: 88, spd: 93, str: 82, thr: 40, awr: 85, age: 24, teamColor: "#1a5fb4" },
@@ -39,97 +42,100 @@ const roster = [
     { name: "SAMUEL RIVERS", pos: "S", ovr: 83, spd: 88, str: 70, thr: 30, awr: 85, age: 25, teamColor: "#c01c28" }
 ];
 
-// Pixel font helper
-function drawPixelText(text, x, y, size = 8, color = '#0f0', align = 'center') {
+function drawText(text, x, y, size = 16, color = '#ffffff', align = 'center') {
     ctx.save();
-    ctx.font = `${size}px "Press Start 2P", monospace`;
+    ctx.font = `bold ${size}px "Press Start 2P", system-ui, sans-serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#000';
-    ctx.fillText(text, x + 1, y + 1);
+    // Soft shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillText(text, x + 2, y + 2);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
     ctx.restore();
 }
 
-// Simple pixel player sprite
-// frame: 0 = idle, 1 = run1, 2 = run2, 3 = celebrate arms up, 4 = sack pose, 5 = first down point
+// Improved player sprite - less blocky, more Retro Bowl style
 function drawPlayerSprite(x, y, color, frame = 0, scale = 1, facingRight = true) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(facingRight ? scale : -scale, scale);
 
-    const helmetColor = color;
+    const skin = '#e8c4a0';
+    const pants = '#1a1a1a';
+    const helmet = color;
     const jersey = color;
-    const pants = '#222';
-    const skin = '#e0b090';
 
-    // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    ctx.ellipse(0, 14, 8, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 28, 16, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Legs
     ctx.fillStyle = pants;
-    if (frame === 1) {
-        ctx.fillRect(-5, 6, 4, 8);
-        ctx.fillRect(1, 4, 4, 10);
+    if (frame === 1) { // run
+        ctx.fillRect(-9, 12, 7, 16);
+        ctx.fillRect(2, 8, 7, 20);
     } else if (frame === 2) {
-        ctx.fillRect(-5, 4, 4, 10);
-        ctx.fillRect(1, 6, 4, 8);
-    } else if (frame === 3) {
-        ctx.fillRect(-4, 6, 3, 8);
-        ctx.fillRect(1, 6, 3, 8);
-    } else if (frame === 4) {
-        ctx.fillRect(-6, 5, 4, 9);
-        ctx.fillRect(2, 5, 4, 9);
+        ctx.fillRect(-9, 8, 7, 20);
+        ctx.fillRect(2, 12, 7, 16);
+    } else if (frame === 3) { // celebrate
+        ctx.fillRect(-8, 12, 6, 16);
+        ctx.fillRect(2, 12, 6, 16);
+    } else if (frame === 4) { // sack
+        ctx.fillRect(-11, 10, 8, 18);
+        ctx.fillRect(3, 10, 8, 18);
     } else {
-        ctx.fillRect(-4, 6, 3, 8);
-        ctx.fillRect(1, 6, 3, 8);
+        ctx.fillRect(-8, 12, 6, 16);
+        ctx.fillRect(2, 12, 6, 16);
     }
 
-    // Body / Jersey
+    // Body
     ctx.fillStyle = jersey;
-    ctx.fillRect(-6, -4, 12, 11);
+    ctx.fillRect(-12, -6, 24, 20);
 
     // Arms
     ctx.fillStyle = skin;
-    if (frame === 3) {
-        ctx.fillRect(-9, -12, 3, 8);
-        ctx.fillRect(6, -12, 3, 8);
-    } else if (frame === 4) {
-        ctx.fillRect(-11, -2, 5, 3);
-        ctx.fillRect(6, -2, 5, 3);
-    } else if (frame === 5) {
-        ctx.fillRect(-8, -1, 3, 6);
-        ctx.fillRect(5, -6, 8, 3);
+    if (frame === 3) { // arms up
+        ctx.fillRect(-18, -22, 6, 16);
+        ctx.fillRect(12, -22, 6, 16);
+    } else if (frame === 4) { // arms out
+        ctx.fillRect(-22, -2, 10, 6);
+        ctx.fillRect(12, -2, 10, 6);
+    } else if (frame === 5) { // first down point
+        ctx.fillRect(-16, -2, 5, 12);
+        ctx.fillRect(10, -12, 16, 5);
     } else {
-        ctx.fillRect(-8, -1, 3, 7);
-        ctx.fillRect(5, -1, 3, 7);
+        ctx.fillRect(-16, -2, 5, 14);
+        ctx.fillRect(11, -2, 5, 14);
     }
 
     // Helmet
-    ctx.fillStyle = helmetColor;
+    ctx.fillStyle = helmet;
     ctx.beginPath();
-    ctx.arc(0, -9, 6, 0, Math.PI * 2);
+    ctx.arc(0, -16, 11, 0, Math.PI * 2);
     ctx.fill();
+
     // Visor
     ctx.fillStyle = '#111';
-    ctx.fillRect(-4, -11, 8, 3);
+    ctx.fillRect(-8, -20, 16, 6);
+
     // Facemask
-    ctx.strokeStyle = '#ccc';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-3, -8);
-    ctx.lineTo(3, -8);
+    ctx.moveTo(-6, -14);
+    ctx.lineTo(6, -14);
+    ctx.moveTo(-5, -12);
+    ctx.lineTo(5, -12);
     ctx.stroke();
 
-    // Number
-    ctx.fillStyle = '#fff';
-    ctx.font = '6px monospace';
+    // Jersey number
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('7', 0, 3);
+    ctx.fillText('7', 0, 8);
 
     ctx.restore();
 }
@@ -140,18 +146,18 @@ function drawFootball(cx, cy, scale = 1) {
     ctx.scale(scale, scale);
     ctx.fillStyle = '#8B4513';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-5, 0);
-    ctx.lineTo(5, 0);
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(8, 0);
     ctx.stroke();
-    for (let i = -3; i <= 3; i += 2) {
+    for (let i = -6; i <= 6; i += 3) {
         ctx.beginPath();
-        ctx.moveTo(i, -2);
-        ctx.lineTo(i, 2);
+        ctx.moveTo(i, -3);
+        ctx.lineTo(i, 3);
         ctx.stroke();
     }
     ctx.restore();
@@ -161,132 +167,158 @@ function loadAssets() {
     return new Promise((resolve) => {
         let progress = 0;
         const interval = setInterval(() => {
-            progress += Math.random() * 18 + 8;
+            progress += Math.random() * 15 + 10;
             loadingProgress = Math.min(progress, 100);
             if (loadingProgress >= 100) {
                 clearInterval(interval);
-                setTimeout(resolve, 400);
+                setTimeout(resolve, 300);
             }
-        }, 80);
+        }, 70);
     });
 }
 
 function drawLoading(dt) {
-    ctx.fillStyle = '#0a1a0a';
+    // Soft field background
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#0d2818');
+    grad.addColorStop(1, '#0a1f12');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = 'rgba(0, 80, 0, 0.3)';
+    // Subtle field lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 16) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    for (let x = 40; x < canvas.width; x += 60) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
     }
-    for (let y = 0; y < canvas.height; y += 16) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-    }
 
-    drawPixelText('WINTER BOWL', canvas.width / 2, 50, 16, '#0f0');
-    drawPixelText('RETRO FOOTBALL', canvas.width / 2, 70, 8, '#0a0');
+    drawText('WINTER BOWL', canvas.width / 2, 110, 32, '#7CFC00');
+    drawText('RETRO FOOTBALL', canvas.width / 2, 150, 14, '#4a9c4a');
 
-    const dots = '.'.repeat(Math.floor(animationFrame / 10) % 4);
-    drawPixelText(`LOADING${dots}`, canvas.width / 2, 110, 8, '#fff');
+    const dots = '.'.repeat(Math.floor(animationFrame / 12) % 4);
+    drawText(`LOADING${dots}`, canvas.width / 2, 220, 14, '#ffffff');
 
-    const barW = 200, barH = 12;
-    const barX = (canvas.width - barW) / 2, barY = 130;
-    ctx.fillStyle = '#222';
+    // Progress bar
+    const barW = 320, barH = 16;
+    const barX = (canvas.width - barW) / 2;
+    const barY = 250;
+
+    ctx.fillStyle = '#1a1a1a';
     ctx.fillRect(barX, barY, barW, barH);
-    ctx.strokeStyle = '#0f0';
+    ctx.strokeStyle = '#7CFC00';
     ctx.lineWidth = 2;
     ctx.strokeRect(barX, barY, barW, barH);
-    ctx.fillStyle = '#0f0';
-    ctx.fillRect(barX + 2, barY + 2, (loadingProgress / 100) * (barW - 4), barH - 4);
 
-    drawPixelText(`${Math.floor(loadingProgress)}%`, canvas.width / 2, 155, 8, '#aaa');
+    ctx.fillStyle = '#7CFC00';
+    ctx.fillRect(barX + 3, barY + 3, (loadingProgress / 100) * (barW - 6), barH - 6);
+
+    drawText(`${Math.floor(loadingProgress)}%`, canvas.width / 2, 290, 14, '#aaaaaa');
 }
 
 function drawCredits(dt) {
     creditsTimer += dt;
-    const alpha = Math.min(creditsTimer / 1000, 1);
-    ctx.globalAlpha = alpha;
 
-    ctx.fillStyle = '#000';
+    // Dark background
+    ctx.fillStyle = '#050505';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = '#0a0a0a';
-    for (let i = 0; i < 50; i++) {
-        const x = (i * 37 + animationFrame) % canvas.width;
-        const y = (i * 23) % canvas.height;
-        ctx.fillRect(x, y, 1, 1);
+    // Soft particles
+    ctx.fillStyle = 'rgba(100, 200, 100, 0.15)';
+    for (let i = 0; i < 30; i++) {
+        const x = (i * 73 + animationFrame * 0.3) % canvas.width;
+        const y = (i * 47) % canvas.height;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
     }
 
-    drawPixelText('WINTER BOWL', canvas.width / 2, 40, 14, '#0f0');
-    drawPixelText('A RETRO FOOTBALL EXPERIENCE', canvas.width / 2, 60, 6, '#0a0');
+    const alpha = Math.min(creditsTimer / 800, 1);
+    ctx.globalAlpha = alpha;
 
-    drawPixelText('MADE BY WINTER', canvas.width / 2, 100, 8, '#fff');
-    drawPixelText('PIXEL ART & CODE', canvas.width / 2, 120, 6, '#0f0');
+    drawText('WINTER BOWL', canvas.width / 2, 100, 28, '#7CFC00');
+    drawText('A RETRO FOOTBALL EXPERIENCE', canvas.width / 2, 140, 12, '#5a9c5a');
 
-    if (creditsTimer > 2000) {
-        const pulse = Math.sin(creditsTimer / 200) * 0.3 + 0.7;
+    drawText('MADE BY WINTER', canvas.width / 2, 210, 18, '#ffffff');
+    drawText('PIXEL ART & CODE', canvas.width / 2, 250, 12, '#7CFC00');
+
+    if (creditsTimer > 1500) {
+        const pulse = 0.6 + Math.sin(creditsTimer / 250) * 0.4;
         ctx.globalAlpha = alpha * pulse;
-        drawPixelText('PRESS ANY KEY OR CLICK', canvas.width / 2, 160, 6, '#0f0');
+        drawText('PRESS ANY KEY OR CLICK TO CONTINUE', canvas.width / 2, 320, 11, '#7CFC00');
     }
 
     ctx.globalAlpha = 1;
-    if (creditsTimer > 5500) goToMainMenu();
+    // NO auto-advance — user must interact
 }
 
 function drawMainMenu(dt) {
-    ctx.fillStyle = '#0a2a0a';
+    // Field background
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#0d2818');
+    grad.addColorStop(1, '#0a1f12');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    // Field lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 11; i++) {
-        const x = 10 + i * 30;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    for (let x = 30; x < canvas.width; x += 55) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
     }
 
-    drawPixelText('WINTER BOWL', canvas.width / 2, 28, 16, '#0f0');
-    drawPixelText('RETRO AMERICAN FOOTBALL', canvas.width / 2, 46, 6, '#0a0');
-    drawFootball(canvas.width / 2, 65, 0.55);
+    drawText('WINTER BOWL', canvas.width / 2, 55, 30, '#7CFC00');
+    drawText('RETRO AMERICAN FOOTBALL', canvas.width / 2, 90, 12, '#4a9c4a');
+    drawFootball(canvas.width / 2, 130, 0.9);
 
     const menuItems = [
-        { text: 'NEW CAREER', y: 95 },
-        { text: 'ROSTER', y: 115 },
-        { text: 'SETTINGS', y: 135 },
-        { text: 'CREDITS', y: 155 }
+        { text: 'NEW CAREER', y: 190 },
+        { text: 'ROSTER', y: 230 },
+        { text: 'SETTINGS', y: 270 },
+        { text: 'CREDITS', y: 310 }
     ];
 
     menuItems.forEach((item, i) => {
         const isHover = selectedMenuIndex === i;
-        const color = isHover ? '#fff' : '#0f0';
-        const prefix = isHover ? '> ' : '  ';
-        drawPixelText(prefix + item.text, canvas.width / 2, item.y, 8, color);
+        const color = isHover ? '#ffffff' : '#7CFC00';
+        const prefix = isHover ? '▶ ' : '  ';
+        drawText(prefix + item.text, canvas.width / 2, item.y, 16, color);
     });
 
-    drawPixelText('v0.2', canvas.width - 8, canvas.height - 8, 5, '#444', 'right');
+    drawText('v0.3', canvas.width - 20, canvas.height - 16, 11, '#444444', 'right');
 }
 
 function drawRoster(dt) {
-    ctx.fillStyle = '#0a1a12';
+    ctx.fillStyle = '#0a1520';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawPixelText('TEAM ROSTER', canvas.width / 2, 14, 10, '#0f0');
-    drawPixelText('SELECT A PLAYER', canvas.width / 2, 28, 5, '#888');
+    drawText('TEAM ROSTER', canvas.width / 2, 30, 22, '#7CFC00');
+    drawText('SELECT A PLAYER TO VIEW STATS', canvas.width / 2, 55, 11, '#888888');
 
     roster.forEach((p, i) => {
-        const y = 42 + i * 12;
+        const y = 85 + i * 24;
         const isSelected = i === selectedRosterIndex;
+
         if (isSelected) {
-            ctx.fillStyle = '#1a3a1a';
-            ctx.fillRect(8, y - 5, canvas.width - 16, 12);
+            ctx.fillStyle = 'rgba(124, 252, 0, 0.15)';
+            ctx.fillRect(40, y - 12, canvas.width - 80, 24);
+            ctx.strokeStyle = '#7CFC00';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(40, y - 12, canvas.width - 80, 24);
         }
-        const color = isSelected ? '#fff' : '#0f0';
-        drawPixelText(`${p.pos}`, 20, y, 6, '#aaa', 'left');
-        drawPixelText(p.name, 50, y, 6, color, 'left');
-        drawPixelText(`${p.ovr}`, 280, y, 6, color, 'right');
+
+        const color = isSelected ? '#ffffff' : '#aaaaaa';
+        drawText(p.pos, 70, y, 12, '#7CFC00', 'left');
+        drawText(p.name, 130, y, 13, color, 'left');
+        drawText(String(p.ovr), canvas.width - 70, y, 14, isSelected ? '#7CFC00' : '#888888', 'right');
     });
 
-    drawPixelText('ENTER: VIEW  ESC: BACK', canvas.width / 2, canvas.height - 10, 5, '#666');
+    drawText('ENTER / CLICK  •  ESC TO GO BACK', canvas.width / 2, canvas.height - 20, 11, '#555555');
 }
 
 function drawPlayerView(dt) {
@@ -296,67 +328,79 @@ function drawPlayerView(dt) {
     ctx.fillStyle = '#0a1520';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawPixelText(p.name, canvas.width / 2, 14, 9, '#0f0');
-    drawPixelText(`${p.pos}  •  OVR ${p.ovr}  •  AGE ${p.age}`, canvas.width / 2, 28, 5, '#aaa');
+    drawText(p.name, canvas.width / 2, 30, 20, '#7CFC00');
+    drawText(`${p.pos}   •   OVR ${p.ovr}   •   AGE ${p.age}`, canvas.width / 2, 55, 12, '#aaaaaa');
 
-    const spriteX = 70;
-    const spriteY = 90;
+    // Sprite
+    const spriteX = 150;
+    const spriteY = 180;
     let frame = 0;
 
     if (celebrationType) {
         celebrationTimer += dt;
         if (celebrationType === 'td') {
             frame = 3;
-            const bounce = Math.sin(celebrationTimer / 80) * 4;
-            drawPlayerSprite(spriteX, spriteY + bounce, p.teamColor, frame, 2.2);
-            for (let i = 0; i < 12; i++) {
-                ctx.fillStyle = `hsl(${(i * 40 + animationFrame * 3) % 360}, 80%, 60%)`;
-                const cx = spriteX + Math.sin(i + celebrationTimer / 100) * 40;
-                const cy = 40 + (celebrationTimer / 15 + i * 10) % 100;
-                ctx.fillRect(cx, cy, 2, 2);
+            const bounce = Math.sin(celebrationTimer / 90) * 6;
+            drawPlayerSprite(spriteX, spriteY + bounce, p.teamColor, frame, 2.8);
+            // Confetti
+            for (let i = 0; i < 18; i++) {
+                ctx.fillStyle = `hsl(${(i * 30 + animationFrame * 4) % 360}, 85%, 60%)`;
+                const cx = spriteX + Math.sin(i * 1.3 + celebrationTimer / 120) * 70;
+                const cy = 60 + ((celebrationTimer / 12 + i * 15) % 180);
+                ctx.fillRect(cx, cy, 3, 3);
             }
-            drawPixelText('TOUCHDOWN!', canvas.width / 2, 160, 8, '#ff0');
+            drawText('TOUCHDOWN!', canvas.width / 2, 310, 18, '#ffdd00');
         } else if (celebrationType === 'sack') {
             frame = 4;
-            drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.2);
-            drawPixelText('SACK!', canvas.width / 2, 160, 10, '#f44');
+            drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.8);
+            drawText('SACK!', canvas.width / 2, 310, 22, '#ff4444');
         } else if (celebrationType === 'firstdown') {
             frame = 5;
-            drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.2);
-            drawPixelText('FIRST DOWN!', canvas.width / 2, 160, 8, '#0ff');
+            drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.8);
+            drawText('FIRST DOWN!', canvas.width / 2, 310, 18, '#00e5ff');
         }
 
-        if (celebrationTimer > 2200) {
+        if (celebrationTimer > 2400) {
             celebrationType = null;
             celebrationTimer = 0;
         }
     } else {
-        frame = Math.floor(animationFrame / 20) % 2 === 0 ? 0 : 1;
-        drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.2);
+        // Idle animation
+        frame = Math.floor(animationFrame / 18) % 2 === 0 ? 0 : 1;
+        drawPlayerSprite(spriteX, spriteY, p.teamColor, frame, 2.8);
     }
 
-    const sx = 150;
+    // Stats panel on the right
+    const sx = 320;
     const stats = [
         { label: 'SPEED', val: p.spd },
         { label: 'STRENGTH', val: p.str },
         { label: 'THROW', val: p.thr },
-        { label: 'AWARE', val: p.awr }
+        { label: 'AWARENESS', val: p.awr }
     ];
 
     stats.forEach((s, i) => {
-        const y = 55 + i * 22;
-        drawPixelText(s.label, sx, y, 5, '#888', 'left');
-        ctx.fillStyle = '#222';
-        ctx.fillRect(sx + 55, y - 4, 90, 8);
-        const fill = (s.val / 100) * 90;
-        ctx.fillStyle = s.val >= 90 ? '#0f0' : s.val >= 80 ? '#af0' : '#fa0';
-        ctx.fillRect(sx + 55, y - 4, fill, 8);
-        drawPixelText(String(s.val), sx + 150, y, 5, '#fff', 'left');
+        const y = 100 + i * 42;
+        drawText(s.label, sx, y, 12, '#888888', 'left');
+
+        // Bar background
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(sx + 110, y - 8, 160, 16);
+        // Fill
+        const fillW = (s.val / 100) * 160;
+        ctx.fillStyle = s.val >= 90 ? '#7CFC00' : s.val >= 80 ? '#c0ff00' : '#ffaa00';
+        ctx.fillRect(sx + 110, y - 8, fillW, 16);
+        // Border
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx + 110, y - 8, 160, 16);
+
+        drawText(String(s.val), sx + 280, y, 13, '#ffffff', 'left');
     });
 
     if (!celebrationType) {
-        drawPixelText('1:TD  2:SACK  3:1ST DOWN', canvas.width / 2, 175, 5, '#0a0');
-        drawPixelText('ESC: BACK TO ROSTER', canvas.width / 2, canvas.height - 8, 5, '#666');
+        drawText('1: TOUCHDOWN   2: SACK   3: FIRST DOWN', canvas.width / 2, 340, 11, '#4a9c4a');
+        drawText('ESC — BACK TO ROSTER', canvas.width / 2, canvas.height - 16, 11, '#555555');
     }
 }
 
@@ -452,14 +496,14 @@ canvas.addEventListener('click', (e) => {
     const y = (e.clientY - rect.top) * scaleY;
 
     if (currentState === STATES.MAIN_MENU) {
-        if (y > 85 && y < 105) selectMenuItem(0);
-        else if (y > 105 && y < 125) selectMenuItem(1);
-        else if (y > 125 && y < 145) selectMenuItem(2);
-        else if (y > 145 && y < 165) selectMenuItem(3);
+        if (y > 175 && y < 205) selectMenuItem(0);
+        else if (y > 215 && y < 245) selectMenuItem(1);
+        else if (y > 255 && y < 285) selectMenuItem(2);
+        else if (y > 295 && y < 325) selectMenuItem(3);
     }
 
     if (currentState === STATES.ROSTER) {
-        const idx = Math.floor((y - 37) / 12);
+        const idx = Math.floor((y - 73) / 24);
         if (idx >= 0 && idx < roster.length) {
             selectedRosterIndex = idx;
             goToPlayerView(roster[idx]);
@@ -475,7 +519,9 @@ function gameLoop(timestamp) {
     animationFrame++;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingEnabled = false;
+    // Slight smoothing for less harsh pixels while keeping retro feel
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'low';
 
     switch (currentState) {
         case STATES.LOADING: drawLoading(dt); break;
