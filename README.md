@@ -1,30 +1,23 @@
-# Pixel Bowl
+# Winter Bowl
 
-A retro-style American football game inspired by **Retro Bowl** and classic Tecmo Bowl.
+A retro-style American football game with pixel art, player management, and classic vibes.
 
-Built with HTML5 Canvas + vanilla JavaScript. Pure pixel vibes.
+**Made by Winter.**
 
-## Current Status (v0.1 Alpha)
+## Current Status (v0.2)
 
-- ✅ Boot sequence: Loading screen → Credits → Main Menu
-- ✅ Pixel-perfect rendering (320x180 internal resolution, scaled up)
-- ✅ Keyboard + mouse navigation
-- 🔜 Team selection / New Career
-- 🔜 Front Office / Roster management
-- 🔜 On-field gameplay (passing, running)
-- 🔜 Season mode, draft, salary cap, etc.
-
-## How to Run
-
-Just open `index.html` in a modern browser (Chrome, Firefox, Edge recommended).
-
-Or serve it locally:
-
-```bash
-npx serve .
-# or
-python -m http.server 8000
-```
+- ✅ Boot sequence: Loading → Credits → Main Menu
+- ✅ Pixel-perfect rendering (320×180 internal, scaled crisp)
+- ✅ Full **Roster** view with 10 sample players
+- ✅ **Player View** with detailed stats (Speed, Strength, Throw, Awareness)
+- ✅ Animated player sprites (idle / run cycles)
+- ✅ Celebration animations:
+  - Touchdown (arms up + bounce + confetti)
+  - Sack pose
+  - First Down point
+- 🔜 New Career / team select
+- 🔜 On-field match engine
+- 🔜 Full season + management
 
 ## Controls
 
@@ -32,23 +25,30 @@ python -m http.server 8000
 - ↑ / ↓ or W / S — Navigate
 - Enter / Space or Click — Select
 
-**Credits**
-- Any key or click to skip
+**Roster**
+- ↑ / ↓ — Select player
+- Enter / Click — View player
+- Esc — Back
 
-## Roadmap
+**Player View**
+- `1` — Touchdown celebration
+- `2` — Sack celebration
+- `3` — First Down celebration
+- Esc — Back to roster
 
-1. Loading → Credits → Main Menu ✅
-2. New Career flow + team select
-3. Simplified match engine (drag-to-pass like Retro Bowl)
-4. Management layer (roster, morale, owner happiness)
-5. Pixel art animations for players, celebrations, etc.
+## How to Run
+
+Open `index.html` in any modern browser, or serve the folder:
+
+```bash
+npx serve .
+```
 
 ## Credits
 
-- Inspired by Retro Bowl (New Star Games)
-- Pixel art & code crafted with Grok
-- Font: Press Start 2P
+Made by Winter.  
+Pixel art sprites drawn procedurally in canvas.
 
 ---
 
-Made for fun. Let's build this thing.
+Let's keep building.
